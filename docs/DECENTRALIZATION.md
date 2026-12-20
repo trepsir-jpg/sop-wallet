@@ -39,7 +39,7 @@ The first network must be a valueless public testnet with clearly labelled test 
 
 ## Wallet integration
 
-The current browser wallet is not production-ready: its key is held only in tab memory and is lost on refresh. Its address derivation and transaction format are prototype-specific. The production wallet must be migrated to the chain's canonical account/address and signing standards, support encrypted local backup and restore, display the active chain ID, and reject transactions for an unexpected network. Private keys and recovery phrases must never be sent to the website, RPC service, analytics, or support logs.
+The browser wallet now has a Cosmos-compatible BIP-39 / secp256k1 account, encrypted local backup and restore, `sop` Bech32 addresses, chain-ID checks, local `SIGN_MODE_DIRECT` signing, fee simulation and transaction broadcast code. This is an implementation milestone, not proof of production readiness: it has not completed an end-to-end transfer against a running SOP Chain node, has not received an independent security audit, and has no live RPC endpoint yet. Private keys and recovery phrases must never be sent to the website, RPC service, analytics, or support logs.
 
 ## Release gates
 
