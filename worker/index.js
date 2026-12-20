@@ -45,11 +45,11 @@ export default {
       if (req.method === "OPTIONS") return new Response(null,{status:204,headers:{ "access-control-allow-origin": url.origin, "access-control-allow-credentials":"true", "access-control-allow-methods":"GET,POST,OPTIONS", "access-control-allow-headers":"content-type" }});
       if (path === "/auth/github") {
         const state = b64url(random(24));
-        return Response.redirect("https://github.com/login/oauth/authorize?"+new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:env.GITHUB_CALLBACK_URL,scope:"read:user",state}),302);
+        return new Response(null,{status:302,headers:{location:"https://github.com/login/oauth/authorize?"+new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:env.GITHUB_CALLBACK_URL,scope:"read:user",state}),"set-cookie":"sop_oauth_state="+state+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600"}});
       }
       if (path === "/auth/callback") {
         const code=url.searchParams.get("code"), state=url.searchParams.get("state");
-        if (!code || !state) return json({error:"OAuth response missing code/state"},400);
+        if (!code || !state || state!==cookie(req,"sop_oauth_state")) return json({error:"OAuth state check failed"},400);
         const tokenRes=await fetch("https://github.com/login/oauth/access_token",{method:"POST",headers:{"accept":"application/json","content-type":"application/json"},body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code})});
         const tokenData=await tokenRes.json();
         if (!tokenData.access_token) return json({error:"GitHub authorization failed"},401);
@@ -60,9 +60,9 @@ export default {
         await env.DB.prepare("INSERT INTO users(id,login,role,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET login=excluded.login,role=excluded.role").bind(id,login,role,Date.now()).run();
         const raw=b64url(random(32)), expires=Date.now()+7*24*60*60*1000;
         await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await hash(raw),id,expires).run();
-        return new Response(null,{status:302,headers:{location:"/", "set-cookie":setCookie(raw,7*24*60*60)}});
+        return new Response(null,{status:302,headers:{location:"/", "set-cookie":setCookie(raw,7*24*60*60)+", sop_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"}});
       }
-      if (path === "/auth/logout" && req.method==="POST") return json({ok:true},{status:200,headers:{"set-cookie":setCookie("",0)}});
+      if (path === "/auth/logout" && req.method==="POST") return json({ok:true},200,{"set-cookie":setCookie("",0)});
       if (path === "/auth/me") { const user=await session(req,env); return json({authenticated:!!user,user:user?{login:user.login,role:user.role}:null}); }
       if (path === "/health") { const last=await env.DB.prepare("SELECT height,hash FROM blocks ORDER BY height DESC LIMIT 1").first(); return json({network:"SOP-CLOUD-TESTNET",status:"experimental",height:last.height,adminLogin:ADMIN,note:"Experimental test network. SOP has no monetary value."}); }
       if (path === "/chain") { const rows=await env.DB.prepare("SELECT height,timestamp,previous_hash AS previousHash,hash,transactions FROM blocks ORDER BY height").all(); return json(rows.results.map(x=>({...x,transactions:JSON.parse(x.transactions)}))); }
