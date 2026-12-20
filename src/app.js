@@ -226,16 +226,18 @@ function renderAddress(message = "") {
     submit.disabled = true;
     try {
       const base = ETH_EXPLORER + "/api/v2/addresses/" + encodeURIComponent(address);
-      const [addressResponse, tokensResponse] = await Promise.all([
-        fetch(base, { headers: { Accept: "application/json" } }),
-        fetch(base + "/token-balances", { headers: { Accept: "application/json" } })
-      ]);
+      const addressResponse = await fetch(base, { headers: { Accept: "application/json" } });
       if (!addressResponse.ok) throw new Error(addressResponse.status === 404 ? "Адрес не найден в обозревателе." : "Blockscout вернул ошибку " + addressResponse.status + ".");
       const account = await addressResponse.json();
       let tokenData = [];
-      if (tokensResponse.ok) {
-        const payload = await tokensResponse.json();
-        tokenData = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
+      try {
+        const tokensResponse = await fetch(base + "/token-balances", { headers: { Accept: "application/json" } });
+        if (tokensResponse.ok) {
+          const payload = await tokensResponse.json();
+          tokenData = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
+        }
+      } catch {
+        // Token balances are optional; still show the native ETH balance.
       }
       const eth = formatUnits(account.coin_balance, 18);
       const tokenRows = tokenData.filter(item => item && item.token && item.token.type !== "ERC-721" && item.token.type !== "ERC-1155").slice(0, 25);
