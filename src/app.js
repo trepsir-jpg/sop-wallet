@@ -169,12 +169,108 @@ function wireDemoActions() {
   });
 }
 
+
+const ETH_EXPLORER = "https://eth.blockscout.com";
+const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function formatUnits(raw, decimals, maxPlaces = 6) {
+  try {
+    const amount = BigInt(raw || "0");
+    const places = Math.max(0, Math.min(36, Number(decimals) || 0));
+    const base = 10n ** BigInt(places);
+    const whole = amount / base;
+    const fraction = amount % base;
+    if (!places) return whole.toString();
+    const fractionText = fraction.toString().padStart(places, "0").slice(0, maxPlaces).replace(/0+$/, "");
+    return fractionText ? whole.toString() + "." + fractionText : whole.toString();
+  } catch {
+    return "—";
+  }
+}
+
+function renderAddress(message = "") {
+  title.textContent = "Публичный адрес";
+  panel.innerHTML = `
+    <div class="panel-heading"><b>Просмотр Ethereum</b><small>Только чтение</small></div>
+    <p class="editor-help">Вставь публичный адрес Ethereum. SOP запросит баланс у Blockscout — публичного обозревателя блокчейна.</p>
+    <form id="address-form" class="portfolio-form">
+      <label class="amount-field">
+        <span>Публичный адрес <small>Ethereum</small></span>
+        <input id="public-address" name="address" type="text" placeholder="0x..." autocomplete="off" spellcheck="false" maxlength="42" required>
+      </label>
+      <button class="save-button" type="submit">Показать баланс</button>
+    </form>
+    <p class="form-error" id="address-error" role="alert"></p>
+    <div id="address-result"></div>
+    <p class="storage-note">Адрес не сохраняется в SOP. Запрос отправляется на eth.blockscout.com. Никогда не вводи seed-фразу или приватный ключ.</p>
+    <p class="storage-note">${escapeHTML(message)}</p>`;
+  panel.querySelector("#address-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const input = panel.querySelector("#public-address");
+    const address = input.value.trim();
+    const error = panel.querySelector("#address-error");
+    const result = panel.querySelector("#address-result");
+    if (!ADDRESS_RE.test(address)) {
+      error.textContent = "Неверный формат. Адрес должен начинаться с 0x и содержать 40 символов после него.";
+      return;
+    }
+    error.textContent = "";
+    result.innerHTML = '<p class="storage-note">Загружаю данные из Ethereum...</p>';
+    const submit = panel.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const base = ETH_EXPLORER + "/api/v2/addresses/" + encodeURIComponent(address);
+      const [addressResponse, tokensResponse] = await Promise.all([
+        fetch(base, { headers: { Accept: "application/json" } }),
+        fetch(base + "/token-balances", { headers: { Accept: "application/json" } })
+      ]);
+      if (!addressResponse.ok) throw new Error(addressResponse.status === 404 ? "Адрес не найден в обозревателе." : "Blockscout вернул ошибку " + addressResponse.status + ".");
+      const account = await addressResponse.json();
+      let tokenData = [];
+      if (tokensResponse.ok) {
+        const payload = await tokensResponse.json();
+        tokenData = Array.isArray(payload) ? payload : (Array.isArray(payload.items) ? payload.items : []);
+      }
+      const eth = formatUnits(account.coin_balance, 18);
+      const tokenRows = tokenData.filter(item => item && item.token && item.token.type !== "ERC-721" && item.token.type !== "ERC-1155").slice(0, 25);
+      const tokensHTML = tokenRows.length ? tokenRows.map(item => {
+        const token = item.token || {};
+        const symbol = escapeHTML(token.symbol || "TOKEN");
+        const name = escapeHTML(token.name || "Токен");
+        const amount = formatUnits(item.value, token.decimals);
+        return '<div class="demo-asset"><span class="coin usdc">◈</span><span><b>' + name + '</b><small>' + symbol + '</small></span><strong>' + amount + '<small>ERC-20</small></strong></div>';
+      }).join("") : '<p class="storage-note">Токены ERC-20 не найдены или обозреватель не вернул список.</p>';
+      result.innerHTML = `
+        <div class="total address-total">
+          <small>Баланс ETH · Ethereum Mainnet</small>
+          <b>${escapeHTML(eth)} ETH</b>
+          <span>Данные из публичного блокчейна</span>
+        </div>
+        <div class="panel-heading"><b>Токены ERC-20</b><small>${tokenRows.length} показано</small></div>
+        ${tokensHTML}
+        <p class="storage-note"><a class="explorer-link" href="${ETH_EXPLORER}/address/${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer">Открыть адрес в Blockscout ↗</a></p>`;
+    } catch (err) {
+      result.innerHTML = "";
+      error.textContent = "Не удалось загрузить баланс. " + (err && err.message ? err.message : "Проверь подключение и попробуй снова.");
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 function showTab(tab) {
   tabs.forEach(button => button.classList.toggle("active", button.dataset.tab === tab));
-  title.textContent = tab === "overview" ? "Обзор" : tab === "activity" ? "Операции" : "Активы";
+  title.textContent = tab === "overview" ? "Обзор" : tab === "activity" ? "Операции" : tab === "address" ? "Публичный адрес" : "Активы";
   if (tab === "overview") renderOverview();
   if (tab === "activity") renderActivity();
   if (tab === "assets") renderAssets();
+  if (tab === "address") renderAddress();
 }
 
 tabs.forEach(button => button.addEventListener("click", () => showTab(button.dataset.tab)));
