@@ -1,7 +1,6 @@
 import { createHash, verify, createPublicKey } from "node:crypto";
 
 export const COIN = 100_000_000n;
-export const TEST_FAUCET_AMOUNT = 1_000n * COIN;
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const stable = value => JSON.stringify(value);
 export const addressFromPublicKey = publicKey => "sop1" + sha256(Buffer.from(publicKey, "base64")).slice(0, 40);
@@ -14,7 +13,6 @@ export class SopChain {
     this.pending = [];
     this.balances = new Map();
     this.nonces = new Map();
-    this.faucetClaims = new Set();
     this.createBlock([{ type: "genesis", message: "SOP Chain local development network" }]);
   }
 
@@ -37,21 +35,6 @@ export class SopChain {
 
   getNonce(address) {
     return this.nonces.get(address) ?? 0;
-  }
-
-  faucet(address) {
-    if (!/^sop1[a-f0-9]{40}$/.test(address)) throw new Error("Invalid SOP address");
-    if (this.faucetClaims.has(address)) throw new Error("Test faucet already used for this address");
-    this.faucetClaims.add(address);
-    const tx = {
-      type: "faucet",
-      to: address,
-      amount: TEST_FAUCET_AMOUNT.toString(),
-      unit: "atomic SOP",
-    };
-    this.balances.set(address, (this.balances.get(address) ?? 0n) + TEST_FAUCET_AMOUNT);
-    const block = this.createBlock([tx]);
-    return { transaction: tx, block };
   }
 
   submitTransaction(tx) {
