@@ -60,3 +60,18 @@ test("rejects public key that does not own sender address", () => {
   const tx = signedTx(a, b.address, 1, 0);
   assert.throws(() => chain.submitTransaction({ ...tx, publicKey: b.publicKey }), /does not match/);
 });
+
+test("browser WebCrypto Ed25519 signatures are accepted by the node", async () => {
+  const { webcrypto } = await import("node:crypto");
+  const pair = await webcrypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const publicDer = Buffer.from(await webcrypto.subtle.exportKey("spki", pair.publicKey));
+  const publicKey = publicDer.toString("base64");
+  const address = addressFromPublicKey(publicKey);
+  const recipient = wallet();
+  const chain = new SopChain();
+  chain.faucet(address);
+  const body = { from: address, to: recipient.address, amount: 25, nonce: 0, publicKey };
+  const signature = Buffer.from(await webcrypto.subtle.sign("Ed25519", pair.privateKey, Buffer.from(transactionPayload(body)))).toString("base64");
+  chain.submitTransaction({ ...body, signature });
+  assert.equal(chain.getBalance(recipient.address), "25");
+});
