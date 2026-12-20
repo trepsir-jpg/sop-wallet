@@ -1,27 +1,21 @@
 name: SOP Chain scaffold validation
-
 on:
   workflow_dispatch:
   push:
     paths:
-      - "chain/bootstrap.sh"
-      - "chain/README.md"
-      - "chain/verify-genesis.sh"
-      - "chain/test-verify-genesis.sh"
+      - "chain/**"
       - ".github/workflows/sop-chain-scaffold.yml"
-
 permissions:
   contents: read
-
 jobs:
   scaffold:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25.4"
+          go-version: "1.26.7"
           cache: false
       - name: Test SOP genesis validation
         run: bash chain/test-verify-genesis.sh
@@ -29,8 +23,7 @@ jobs:
         run: bash chain/bootstrap.sh
       - name: Build generated chain
         working-directory: chain/generated
-        run: |
-          ../../.tools/ignite chain build
+        run: ../../.tools/ignite chain build
       - name: Verify generated binary
         working-directory: chain/generated
         run: |
@@ -42,4 +35,4 @@ jobs:
           name: sop-chain-generated-source
           path: chain/generated/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
