@@ -81,3 +81,18 @@ footer{font-size:11px}
 .explorer-tx{font-size:11px;color:#aab8af;border-top:1px solid #ffffff10;padding-top:10px;margin:12px 0 0;overflow-wrap:anywhere}
 .explorer-empty{border:1px dashed #34513e;border-radius:10px;padding:25px;text-align:center;color:#839188;font-size:12px}
 @media(max-width:620px){.explorer-section{padding-block:15px 75px}.explorer-heading{align-items:start;flex-direction:column}.explorer-heading h2{font-size:40px}.explorer-stats{grid-template-columns:1fr 1fr}.explorer-stats>div{padding:13px}.explorer-stats b{font-size:12px}.explorer-block-head{align-items:start;flex-direction:column;gap:5px}}
+
+/* Cosmos wallet state and recovery controls */
+.wallet-tools [hidden], .wallet-tools div[hidden] { display: none !important; }
+.wallet-tools label { display:block; margin:14px 0 7px; color:var(--muted,#aab4ae); font-size:12px; }
+.wallet-tools input, .wallet-tools textarea { width:100%; box-sizing:border-box; }
+.wallet-tools button { cursor:pointer; }
+.wallet-tools button:disabled { opacity:.5; cursor:not-allowed; }
+.wallet-tools .w-secondary { display:block; width:100%; margin-top:10px; padding:12px 14px; border:1px solid rgba(255,255,255,.13); border-radius:12px; background:rgba(255,255,255,.035); color:inherit; }
+.wallet-tools .w-warn { padding:12px; border-radius:12px; background:rgba(220,170,70,.09); color:#e7d4a7; font-size:13px; line-height:1.55; }
+.wallet-tools .w-check { display:flex; align-items:center; gap:9px; }
+.wallet-tools .w-check input { width:auto; }
+.wallet-tools #w-phrase-show { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }
+#wallet-status[data-kind="error"] { color:#ff8585; }
+#wallet-status[data-kind="warning"] { color:#e8c77d; }
+#wallet-status[data-kind="success"] { color:#8dd9a7; }
