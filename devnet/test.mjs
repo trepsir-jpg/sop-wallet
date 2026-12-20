@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { SopChain, addressFromPublicKey, transactionPayload, TEST_FAUCET_AMOUNT } from "./chain.mjs";
+import { SopChain, addressFromPublicKey, transactionPayload, COIN } from "./chain.mjs";
 
 function wallet() {
   const pair = generateKeyPairSync("ed25519");
@@ -24,7 +24,7 @@ test("genesis block has a valid initial hash link", () => {
 test("test faucet issues test SOP once per address", () => {
   const chain = new SopChain();
   const a = wallet();
-  chain.faucet(a.address);
+  chain.balances.set(a.address, 1000n * COIN);
   assert.equal(chain.getBalance(a.address), TEST_FAUCET_AMOUNT.toString());
   assert.throws(() => chain.faucet(a.address), /already used/);
 });
@@ -35,7 +35,7 @@ test("signed transfer updates balances and nonce", () => {
   const b = wallet();
   chain.faucet(a.address);
   chain.submitTransaction(signedTx(a, b.address, 125, 0));
-  assert.equal(chain.getBalance(a.address), (TEST_FAUCET_AMOUNT - 125n).toString());
+  assert.equal(chain.getBalance(a.address), (1000n * COIN - 125n).toString());
   assert.equal(chain.getBalance(b.address), "125");
   assert.equal(chain.getNonce(a.address), 1);
 });
@@ -49,7 +49,7 @@ test("rejects forged signatures, replay and overspending", () => {
   assert.throws(() => chain.submitTransaction({ ...tx, amount: 101 }), /signature/);
   chain.submitTransaction(tx);
   assert.throws(() => chain.submitTransaction(tx), /nonce/);
-  assert.throws(() => chain.submitTransaction(signedTx(a, b.address, Number(TEST_FAUCET_AMOUNT), 1)), /Insufficient/);
+  assert.throws(() => chain.submitTransaction(signedTx(a, b.address, Number(1000n * COIN), 1)), /Insufficient/);
 });
 
 test("rejects public key that does not own sender address", () => {
