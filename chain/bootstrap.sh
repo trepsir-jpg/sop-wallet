@@ -5,8 +5,6 @@ set -euo pipefail
 # source tree; it does not start validators or launch a public network.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IGNITE_VERSION="v29.10.1"
-IGNITE_URL="https://github.com/ignite/cli/releases/download/${IGNITE_VERSION}/ignite_29.10.1_linux_amd64.tar.gz"
-IGNITE_SHA256="33caf7fd24d10aecad7654536fabb3416d9d222ec1e667452de4cc1ec16a26f7"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -17,15 +15,17 @@ fi
 
 if [ ! -x "$ROOT/.tools/ignite" ]; then
   mkdir -p "$ROOT/.tools"
-  curl -fsSL "$IGNITE_URL" -o "$TMP/ignite.tar.gz"
-  echo "${IGNITE_SHA256}  $TMP/ignite.tar.gz" | sha256sum -c -
-  tar -xzf "$TMP/ignite.tar.gz" -C "$TMP"
-  BIN="$(find "$TMP" -type f -name ignite -perm -u+x | head -n 1)"
-  test -n "$BIN"
-  install -m 0755 "$BIN" "$ROOT/.tools/ignite"
+  # Build from the tagged source: the v29.10.1 release archive was found to
+  # contain a v30 prerelease binary, so do not trust that mismatched artifact.
+  GOBIN="$ROOT/.tools" go install "github.com/ignite/cli/v29/ignite/cmd/ignite@${IGNITE_VERSION}"
 fi
 
-"$ROOT/.tools/ignite" version
+VERSION_OUTPUT="$("$ROOT/.tools/ignite" version)"
+printf "%s\n" "$VERSION_OUTPUT"
+if ! printf "%s\n" "$VERSION_OUTPUT" | grep -q "v29.10.1"; then
+  echo "Expected Ignite CLI ${IGNITE_VERSION}; refusing to scaffold with another version." >&2
+  exit 1
+fi
 if [ -e "$ROOT/chain/generated" ]; then
   echo "chain/generated already exists. Move it away before regenerating." >&2
   exit 1
