@@ -131,4 +131,38 @@ export class SopChain {
   getChain() {
     return this.chain;
   }
+
+  exportState() {
+    return {
+      version: 1,
+      chain: this.chain,
+      balances: [...this.balances].map(([address, amount]) => [address, amount.toString()]),
+      nonces: [...this.nonces],
+      frozen: [...this.frozen],
+      totalSupply: this.totalSupply.toString(),
+      paused: this.paused,
+    };
+  }
+
+  static fromState(state) {
+    if (!state || state.version !== 1 || !Array.isArray(state.chain) ||
+        !Array.isArray(state.balances) || !Array.isArray(state.nonces) ||
+        !Array.isArray(state.frozen) || typeof state.totalSupply !== "string" ||
+        typeof state.paused !== "boolean") {
+      throw new Error("Invalid SOP chain state file");
+    }
+    const restored = Object.create(SopChain.prototype);
+    restored.chain = state.chain;
+    restored.pending = [];
+    restored.balances = new Map(state.balances.map(([address, amount]) => [address, BigInt(amount)]));
+    restored.nonces = new Map(state.nonces);
+    restored.frozen = new Set(state.frozen);
+    restored.totalSupply = BigInt(state.totalSupply);
+    restored.paused = state.paused;
+    if (!restored.verifyChain()) throw new Error("Stored SOP chain failed integrity verification");
+    for (const [address, amount] of restored.balances) {
+      if (!/^sop1[a-f0-9]{40}$/.test(address) || amount < 0n) throw new Error("Invalid stored balance");
+    }
+    return restored;
+  }
 }
