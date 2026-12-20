@@ -266,13 +266,94 @@ function renderAddress(message = "") {
   });
 }
 
+
+const TX_HASH_RE = /^0x[a-fA-F0-9]{64}$/;
+
+function shortAddress(value) {
+  if (!value) return "Контрактное создание / отсутствует";
+  const text = String(value);
+  return text.length > 18 ? text.slice(0, 10) + "…" + text.slice(-8) : text;
+}
+
+function renderTransaction() {
+  title.textContent = "Проверка транзакции";
+  panel.innerHTML = `
+    <div class="panel-heading"><b>Ethereum transaction</b><small>Только чтение</small></div>
+    <p class="editor-help">Вставь хеш транзакции Ethereum (Tx hash). SOP покажет публичные данные из Blockscout.</p>
+    <form id="tx-form" class="portfolio-form">
+      <label class="amount-field">
+        <span>Хеш транзакции <small>Ethereum</small></span>
+        <input id="tx-hash" name="hash" type="text" placeholder="0x..." autocomplete="off" spellcheck="false" maxlength="66" required>
+      </label>
+      <button class="save-button" type="submit">Найти транзакцию</button>
+    </form>
+    <p class="form-error" id="tx-error" role="alert"></p>
+    <div id="tx-result"></div>
+    <p class="storage-note">Хеш не сохраняется. SOP не подписывает и не отправляет транзакции. Не вводи seed-фразы или приватные ключи.</p>`;
+  panel.querySelector("#tx-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const hash = panel.querySelector("#tx-hash").value.trim();
+    const error = panel.querySelector("#tx-error");
+    const result = panel.querySelector("#tx-result");
+    const submit = panel.querySelector('button[type="submit"]');
+    if (!TX_HASH_RE.test(hash)) {
+      error.textContent = "Неверный формат. Хеш должен содержать 0x и 64 шестнадцатеричных символа.";
+      return;
+    }
+    error.textContent = "";
+    result.innerHTML = '<p class="storage-note">Ищу транзакцию в Ethereum...</p>';
+    submit.disabled = true;
+    try {
+      const response = await fetch(ETH_EXPLORER + "/api/v2/transactions/" + encodeURIComponent(hash), {
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) {
+        if (response.status === 404) throw new Error("Транзакция не найдена. Проверь хеш и сеть.");
+        throw new Error("Blockscout вернул ошибку " + response.status + ".");
+      }
+      const tx = await response.json();
+      const status = tx.status === "ok" ? "Успешно" : tx.status === "error" ? "Ошибка" : tx.status || "Неизвестно";
+      const statusClass = tx.status === "ok" ? "positive" : tx.status === "error" ? "negative" : "";
+      const value = formatUnits(tx.value, 18);
+      const feeWei = tx.gas_used && tx.gas_price
+        ? (BigInt(tx.gas_used) * BigInt(tx.gas_price)).toString()
+        : null;
+      const fee = feeWei === null ? "—" : formatUnits(feeWei, 18) + " ETH";
+      const date = tx.timestamp ? new Date(tx.timestamp).toLocaleString("ru-RU") : "—";
+      const from = tx.from && tx.from.hash ? tx.from.hash : "";
+      const to = tx.to && tx.to.hash ? tx.to.hash : "";
+      result.innerHTML = `
+        <div class="total address-total">
+          <small>Сумма перевода · Ethereum Mainnet</small>
+          <b>${escapeHTML(value)} ETH</b>
+          <span class="${statusClass}">Статус: ${escapeHTML(status)}</span>
+        </div>
+        <div class="tx-details">
+          <div><small>Отправитель</small><b>${escapeHTML(shortAddress(from))}</b></div>
+          <div><small>Получатель</small><b>${escapeHTML(shortAddress(to))}</b></div>
+          <div><small>Комиссия сети</small><b>${escapeHTML(fee)}</b></div>
+          <div><small>Дата</small><b>${escapeHTML(date)}</b></div>
+          <div><small>Блок</small><b>${escapeHTML(tx.block_number ?? "—")}</b></div>
+          <div><small>Хеш</small><b class="tx-hash-value">${escapeHTML(hash)}</b></div>
+        </div>
+        <p class="storage-note"><a class="explorer-link" href="${ETH_EXPLORER}/tx/${encodeURIComponent(hash)}" target="_blank" rel="noopener noreferrer">Открыть транзакцию в Blockscout ↗</a></p>`;
+    } catch (err) {
+      result.innerHTML = "";
+      error.textContent = "Не удалось получить транзакцию. " + (err && err.message ? err.message : "Проверь подключение и попробуй снова.");
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 function showTab(tab) {
   tabs.forEach(button => button.classList.toggle("active", button.dataset.tab === tab));
-  title.textContent = tab === "overview" ? "Обзор" : tab === "activity" ? "Операции" : tab === "address" ? "Публичный адрес" : "Активы";
+  title.textContent = tab === "overview" ? "Обзор" : tab === "activity" ? "Операции" : tab === "address" ? "Публичный адрес" : tab === "transaction" ? "Проверка транзакции" : "Активы";
   if (tab === "overview") renderOverview();
   if (tab === "activity") renderActivity();
   if (tab === "assets") renderAssets();
   if (tab === "address") renderAddress();
+  if (tab === "transaction") renderTransaction();
 }
 
 tabs.forEach(button => button.addEventListener("click", () => showTab(button.dataset.tab)));
