@@ -12,6 +12,6 @@ const views={
  <div class="demo-asset"><span class="coin btc">₿</span><span><b>Bitcoin</b><small>BTC · Bitcoin</small></span><strong>$8,760.00<small>35.5% портфеля</small></strong></div>
  <div class="demo-asset"><span class="coin usdc">$</span><span><b>USD Coin</b><small>USDC · Ethereum</small></span><strong>$2,438.52<small>9.9% портфеля</small></strong></div>`
 };
-function wireActions(){const msg=document.getElementById("demo-message");const receive=document.getElementById("receive-btn");const send=document.getElementById("send-btn");if(receive&&msg)receive.onclick=()=>msg.textContent="Демо: адрес для получения не создан. Реальный адрес отсутствует.";if(send&&msg)send.textContent="Демо: отправка отключена. Средства не перемещаются."}
+function wireActions(){const msg=document.getElementById("demo-message");const receive=document.getElementById("receive-btn");const send=document.getElementById("send-btn");if(receive&&msg)receive.onclick=()=>msg.textContent="Демо: адрес для получения не создан. Реальный адрес отсутствует.";if(send&&msg)send.onclick=()=>msg.textContent="Демо: отправка отключена. Средства не перемещаются."}
 tabs.forEach(button=>button.addEventListener("click",()=>{tabs.forEach(tab=>tab.classList.toggle("active",tab===button));const tab=button.dataset.tab;title.textContent=tab==="overview"?"Обзор":tab==="activity"?"Операции":"Активы";panel.innerHTML=tab==="overview"?overview:views[tab];wireActions()}));
 wireActions();
