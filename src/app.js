@@ -163,3 +163,13 @@ if (adminPanel) {
     });
   }
 }
+
+  for (const [id, paused] of [["admin-pause", true], ["admin-resume", false]]) {
+    document.querySelector("#" + id).addEventListener("click", async () => {
+      try {
+        const data = await adminRequest("/admin/settings", { paused });
+        adminSay(paused ? "Переводы приостановлены." : "Переводы возобновлены.");
+        document.querySelector("#admin-data").textContent = JSON.stringify(data, null, 2);
+      } catch (error) { adminSay(error.message); }
+    });
+  }
