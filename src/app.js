@@ -81,7 +81,8 @@ if (walletPanel) {
       addressBox.textContent = address;
       addressBox.hidden = false;
       createButton.hidden = true;
-      say("Кошелёк создан в памяти этой вкладки. Сохрани ключ отдельно: после обновления страницы доступ будет потерян.", "warning");
+      sendButton.disabled = false;
+      say("Кошелёк создан только в этой вкладке. Закроешь или обновишь страницу — ключ будет потерян без возможности восстановления.", "warning");
       // Deliberately discard the export; no private key is sent to the server or persisted.
       new Uint8Array(privateDer).fill(0);
       await refreshBalance();
