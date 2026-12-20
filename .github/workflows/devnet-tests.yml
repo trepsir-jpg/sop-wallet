@@ -1,0 +1,21 @@
+name: SOP Devnet Tests
+on:
+  push:
+    paths:
+      - "devnet/**"
+      - "package.json"
+      - ".github/workflows/devnet-tests.yml"
+  pull_request:
+    paths:
+      - "devnet/**"
+      - "package.json"
+      - ".github/workflows/devnet-tests.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
