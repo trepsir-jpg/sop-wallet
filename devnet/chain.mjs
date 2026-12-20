@@ -13,6 +13,8 @@ export class SopChain {
     this.pending = [];
     this.balances = new Map();
     this.nonces = new Map();
+    this.frozen = new Set();
+    this.totalSupply = 0n;
     this.createBlock([{ type: "genesis", message: "SOP Chain local development network" }]);
   }
 
@@ -42,6 +44,7 @@ export class SopChain {
     if (!/^sop1[a-f0-9]{40}$/.test(from ?? "") || !/^sop1[a-f0-9]{40}$/.test(to ?? "")) {
       throw new Error("Invalid SOP address");
     }
+    if (this.frozen.has(from) || this.frozen.has(to)) throw new Error("Address is frozen by admin");
     if (addressFromPublicKey(publicKey ?? "") !== from) throw new Error("Public key does not match sender");
     if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Amount must be a positive integer in atomic SOP");
     if (!Number.isSafeInteger(nonce) || nonce !== this.getNonce(from)) throw new Error("Invalid nonce");
@@ -64,6 +67,30 @@ export class SopChain {
     this.nonces.set(from, nonce + 1);
     const block = this.createBlock([accepted]);
     return { transaction: accepted, block };
+  }
+
+  adminMint(address, amount) {
+    if (!/^sop1[a-f0-9]{40}$/.test(address ?? "")) throw new Error("Invalid SOP address");
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Amount must be positive atomic SOP");
+    if (this.frozen.has(address)) throw new Error("Address is frozen");
+    const value = BigInt(amount);
+    this.balances.set(address, (this.balances.get(address) ?? 0n) + value);
+    this.totalSupply += value;
+    const tx = { type: "admin_mint", to: address, amount: amount.toString(), unit: "atomic SOP" };
+    const block = this.createBlock([tx]);
+    return { transaction: tx, block, totalSupply: this.totalSupply.toString() };
+  }
+
+  adminFreeze(address, frozen) {
+    if (!/^sop1[a-f0-9]{40}$/.test(address ?? "")) throw new Error("Invalid SOP address");
+    if (frozen) this.frozen.add(address); else this.frozen.delete(address);
+    const tx = { type: frozen ? "admin_freeze" : "admin_unfreeze", address };
+    const block = this.createBlock([tx]);
+    return { transaction: tx, block };
+  }
+
+  adminState() {
+    return { totalSupply: this.totalSupply.toString(), frozenAddresses: [...this.frozen], transactions: this.chain.flatMap(block => block.transactions.map(tx => ({ block: block.index, timestamp: block.timestamp, ...tx }))) };
   }
 
   getInfo() {
