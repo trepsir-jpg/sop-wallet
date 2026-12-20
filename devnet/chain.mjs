@@ -110,9 +110,22 @@ export class SopChain {
       height: this.chain.length - 1,
       blocks: this.chain.length,
       pendingTransactions: this.pending.length,
+      chainValid: this.verifyChain(),
       nativeAsset: "SOP",
       note: "Local single-node prototype. Not decentralized. Test tokens have no monetary value.",
     };
+  }
+
+  verifyChain() {
+    let previousHash = "0".repeat(64);
+    for (let index = 0; index < this.chain.length; index += 1) {
+      const stored = this.chain[index];
+      const { hash, ...blockData } = stored;
+      if (stored.index !== index || stored.previousHash !== previousHash) return false;
+      if (sha256(stable(blockData)) !== hash) return false;
+      previousHash = hash;
+    }
+    return this.chain.length > 0;
   }
 
   getChain() {
