@@ -1,4 +1,4 @@
-# SOP Chain — local devnet prototype
+# SOP Chain — local prototype (not the public network)
 
 Educational experimental single-node prototype. It is not decentralized, has no mainnet, and test SOP has no monetary value.
 
@@ -52,3 +52,8 @@ by an atomic rename. On startup it verifies the saved block hashes and refuses
 to load a tampered/corrupt snapshot. Back up this file if you need to preserve
 test data. This is local single-node persistence, not decentralized consensus,
 and it is not suitable for real funds.
+
+
+## Production decentralization design
+
+The production replacement architecture is documented in [`docs/DECENTRALIZATION.md`](../docs/DECENTRALIZATION.md). It specifies a Cosmos SDK / CometBFT validator network and the release gates required before SOP can be described as a decentralized cryptocurrency. The JavaScript code in this folder remains a local educational prototype and is not the production chain.
