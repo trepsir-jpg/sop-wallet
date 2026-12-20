@@ -85,3 +85,34 @@ test("browser WebCrypto Ed25519 signatures are accepted by the node", async () =
   chain.submitTransaction({ ...body, signature });
   assert.equal(chain.getBalance(recipient.address), "25");
 });
+
+
+test("chain integrity check accepts valid blocks and detects tampering", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  chain.adminMint(a.address, 500);
+  assert.equal(chain.verifyChain(), true);
+  chain.getChain()[1].transactions[0].amount = "999";
+  assert.equal(chain.verifyChain(), false);
+  assert.equal(chain.getInfo().chainValid, false);
+});
+
+test("paused network rejects transfers and resumes cleanly", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  const b = wallet();
+  chain.adminMint(a.address, 100);
+  chain.adminSetPaused(true);
+  assert.throws(() => chain.submitTransaction(signedTx(a, b.address, 1, 0)), /paused/);
+  chain.adminSetPaused(false);
+  chain.submitTransaction(signedTx(a, b.address, 1, 0));
+  assert.equal(chain.getBalance(b.address), "1");
+});
+
+test("mint rejects invalid amounts and frozen recipients", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  assert.throws(() => chain.adminMint(a.address, 0), /positive/);
+  chain.adminFreeze(a.address, true);
+  assert.throws(() => chain.adminMint(a.address, 10), /frozen/);
+});
