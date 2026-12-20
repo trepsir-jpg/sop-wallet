@@ -25,3 +25,14 @@
 .address-total{margin-top:14px;overflow-wrap:anywhere}
 .explorer-link{color:#35e6a1;text-decoration:underline;text-underline-offset:3px}
 #address-result .panel-heading{margin-top:18px}
+
+
+/* Version 0.4 — read-only Ethereum transaction lookup */
+.tx-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.tx-details>div{min-width:0;padding:11px;border:1px solid #ffffff13;border-radius:7px;background:#0d1913}
+.tx-details small,.tx-details b{display:block}
+.tx-details small{font-size:8px;color:#71877a;margin-bottom:6px}
+.tx-details b{font-size:9px;color:#dce9e1;overflow-wrap:anywhere}
+.tx-hash-value{font-family:ui-monospace,monospace;font-size:8px!important}
+.negative{color:#ff9292}
+@media(max-width:600px){.tx-details{grid-template-columns:1fr}}
