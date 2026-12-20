@@ -14,3 +14,36 @@
 #wallet-status{margin:2px 0 0;color:#8e9c94;font-size:9px;line-height:1.6;overflow-wrap:anywhere}
 #wallet-status[data-kind="success"]{color:#62f0b1}
 #wallet-status[data-kind="error"],#wallet-status[data-kind="warning"]{color:#e8b65a}
+
+
+/* SOP Wallet: larger, standalone app layout */
+.hero-text,.section-head>p,.eco-card p,.security-layout p,.wallet-intro p{font-size:clamp(15px,1.3vw,17px);line-height:1.85}
+.eyebrow{font-size:11px;letter-spacing:2px}
+.topbar nav{font-size:14px}.nav-cta{font-size:13px}
+.button{font-size:14px;padding:16px 21px}
+.eco-card h3{font-size:23px}.eco-card p{font-size:15px}.card-link{font-size:10px}
+.security-list b{font-size:15px}.security-list small{font-size:13px}
+.wallet-section{grid-template-columns:.72fr 1.28fr;gap:55px}
+.wallet-window.wallet-app{border-radius:22px;box-shadow:0 35px 100px #0009}
+.wallet-app .window-top{height:78px;padding-inline:30px}
+.wallet-app .window-brand{font-size:14px}
+.wallet-app .wallet-body{padding:34px}
+.wallet-app .wallet-label{font-size:12px;letter-spacing:1.5px}
+.wallet-app .wallet-number{font-size:58px;margin:15px 0 28px}
+.wallet-app .wallet-number small{font-size:16px}
+.wallet-app .wallet-placeholder{padding:22px;gap:17px}
+.wallet-app .wallet-placeholder>span{width:48px;height:48px;font-size:23px}
+.wallet-app .wallet-placeholder b{font-size:15px}
+.wallet-app .wallet-placeholder small{font-size:12px}
+.wallet-tools{gap:14px;margin-top:24px}
+.wallet-tools label{font-size:13px;margin-top:9px}
+.wallet-tools input{padding:16px;font-size:15px;border-radius:10px}
+.wallet-tools button{padding:16px;font-size:14px;border-radius:10px}
+.wallet-address{padding:15px;font-size:13px}
+#wallet-status{font-size:13px;line-height:1.7}
+.wallet-foot{font-size:11px;padding-top:20px}
+.wallet-intro .status-line{font-size:12px}
+.roadmap-item b{font-size:15px}.roadmap-item small{font-size:13px}
+footer{font-size:11px}
+@media(max-width:850px){.wallet-section{grid-template-columns:1fr;gap:30px}}
+@media(max-width:620px){.hero-text,.section-head>p,.eco-card p,.security-layout p,.wallet-intro p{font-size:14px}.wallet-app .window-top{padding-inline:17px}.wallet-app .wallet-body{padding:20px}.wallet-app .wallet-number{font-size:46px}.wallet-tools input,.wallet-tools button{font-size:14px}.wallet-placeholder small{line-height:1.5}}
