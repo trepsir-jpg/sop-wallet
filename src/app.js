@@ -12,3 +12,122 @@ if (menu && header) {
     menu.textContent = "☰";
   }));
 }
+
+// Local-only wallet demo. Private key material stays in this page's memory.
+const API = "http://127.0.0.1:8787";
+const walletPanel = document.querySelector("#wallet-tools");
+if (walletPanel) {
+  let wallet = null;
+  const status = document.querySelector("#wallet-status");
+  const addressBox = document.querySelector("#wallet-address");
+  const balanceBox = document.querySelector("#wallet-balance");
+  const createButton = document.querySelector("#create-wallet");
+  const faucetButton = document.querySelector("#claim-sop");
+  const sendButton = document.querySelector("#send-sop");
+  const recipientInput = document.querySelector("#recipient-address");
+  const amountInput = document.querySelector("#send-amount");
+
+  const say = (message, kind = "") => {
+    status.textContent = message;
+    status.dataset.kind = kind;
+  };
+  const b64 = bytes => {
+    let binary = "";
+    for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  };
+  const toAtomic = value => {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(value)) throw new Error("Укажи сумму до 8 знаков после точки.");
+    const [whole, fraction = ""] = value.split(".");
+    return BigInt(whole) * 100000000n + BigInt((fraction + "00000000").slice(0, 8));
+  };
+  const fromAtomic = value => {
+    const n = BigInt(value);
+    const whole = n / 100000000n;
+    const fraction = (n % 100000000n).toString().padStart(8, "0").replace(/0+$/, "");
+    return whole.toString() + (fraction ? "." + fraction : "");
+  };
+  async function request(path, options = {}) {
+    let response;
+    try {
+      response = await fetch(API + path, {
+        ...options,
+        headers: { "content-type": "application/json", ...(options.headers || {}) }
+      });
+    } catch {
+      throw new Error("Локальная SOP Chain не запущена. Запусти npm run devnet и открой сайт на localhost:5500.");
+    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Ошибка сети");
+    return data;
+  }
+  async function refreshBalance() {
+    if (!wallet) return;
+    const data = await request("/balance/" + encodeURIComponent(wallet.address));
+    balanceBox.textContent = fromAtomic(data.balanceAtomic) + " SOP";
+    wallet.nonce = data.nonce;
+  }
+
+  createButton.addEventListener("click", async () => {
+    createButton.disabled = true;
+    try {
+      if (!crypto.subtle) throw new Error("WebCrypto недоступен. Открой сайт через localhost или HTTPS.");
+      const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+      const publicDer = await crypto.subtle.exportKey("spki", pair.publicKey);
+      const privateDer = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+      const publicKey = b64(publicDer);
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", publicDer));
+      const address = "sop1" + Array.from(digest.slice(0, 20), x => x.toString(16).padStart(2, "0")).join("");
+      wallet = { address, publicKey, privateKey: pair.privateKey, nonce: 0 };
+      addressBox.textContent = address;
+      addressBox.hidden = false;
+      createButton.hidden = true;
+      faucetButton.disabled = false;
+      say("Кошелёк создан в памяти этой вкладки. Сохрани ключ отдельно: после обновления страницы доступ будет потерян.", "warning");
+      // Deliberately discard the export; no private key is sent to the server or persisted.
+      new Uint8Array(privateDer).fill(0);
+      await refreshBalance();
+    } catch (error) {
+      say(error.message, "error");
+    } finally {
+      createButton.disabled = false;
+    }
+  });
+
+  faucetButton.addEventListener("click", async () => {
+    if (!wallet) return;
+    faucetButton.disabled = true;
+    try {
+      await request("/faucet", { method: "POST", body: JSON.stringify({ address: wallet.address }) });
+      await refreshBalance();
+      say("Получено 1 000 тестовых SOP. Они не имеют денежной стоимости.", "success");
+    } catch (error) {
+      say(error.message, "error");
+    } finally {
+      faucetButton.disabled = false;
+    }
+  });
+
+  sendButton.addEventListener("click", async () => {
+    if (!wallet) return;
+    sendButton.disabled = true;
+    try {
+      const to = recipientInput.value.trim();
+      if (!/^sop1[a-f0-9]{40}$/.test(to)) throw new Error("Неверный SOP-адрес получателя.");
+      const amountBig = toAtomic(amountInput.value.trim());
+      if (amountBig <= 0n || amountBig > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Недопустимая сумма.");
+      const amount = Number(amountBig);
+      await refreshBalance();
+      const body = { from: wallet.address, to, amount, nonce: wallet.nonce, publicKey: wallet.publicKey };
+      const payload = JSON.stringify(body);
+      const signature = b64(await crypto.subtle.sign({ name: "Ed25519" }, wallet.privateKey, new TextEncoder().encode(payload)));
+      await request("/transactions", { method: "POST", body: JSON.stringify({ ...body, signature }) });
+      await refreshBalance();
+      say("Перевод принят локальной тестовой сетью.", "success");
+    } catch (error) {
+      say(error.message, "error");
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+}
