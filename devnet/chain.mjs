@@ -189,6 +189,17 @@ export class SopChain {
               !Number.isSafeInteger(tx.nonce) || tx.nonce !== (expectedNonces.get(tx.from) ?? 0)) {
             throw new Error("Invalid transfer in stored chain history");
           }
+          if (expectedPaused || expectedFrozen.has(tx.from) || expectedFrozen.has(tx.to) ||
+              addressFromPublicKey(tx.publicKey ?? "") !== tx.from) {
+            throw new Error("Stored chain contains a transfer that violates network rules");
+          }
+          let signatureValid = false;
+          try {
+            const key = createPublicKey({ key: Buffer.from(tx.publicKey, "base64"), format: "der", type: "spki" });
+            const payload = transactionPayload({ from: tx.from, to: tx.to, amount: tx.amount, nonce: tx.nonce, publicKey: tx.publicKey });
+            signatureValid = verify(null, Buffer.from(payload), key, Buffer.from(tx.signature ?? "", "base64"));
+          } catch { signatureValid = false; }
+          if (!signatureValid) throw new Error("Stored chain contains an invalid transaction signature");
           const amount = BigInt(tx.amount);
           debit(tx.from, amount);
           credit(tx.to, amount);
