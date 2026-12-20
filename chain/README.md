@@ -38,3 +38,13 @@ This repository does not yet contain a generated and reviewed chain binary, a si
 - [Ignite chain scaffolding](https://docs.ignite.com/v0.25/kb/scaffold-chain)
 - [Ignite CLI configuration and genesis](https://docs.ignite.com/configuration/config)
 - [Cosmos SDK releases](https://github.com/cosmos/cosmos-sdk/releases)
+
+## Genesis validation
+
+After initializing a testnet node and configuring its genesis, validate the file before sharing it:
+
+```bash
+bash chain/verify-genesis.sh /path/to/config/genesis.json
+```
+
+The check requires chain ID `sop-testnet-1`, staking denomination `usop`, and bank metadata defining `SOP` with 8 decimal places. It is a configuration check, not a security audit or proof of consensus. It does not create validator keys, allocate balances, or modify the genesis file. Initial supply and allocations remain intentionally unset until tokenomics are reviewed.
