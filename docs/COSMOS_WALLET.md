@@ -1,57 +1,34 @@
-# Cosmos wallet integration status
+# Cosmos wallet integration
 
-## Wallet format
+The visible SOP Wallet defaults to the Cosmos backend.
 
-The Cosmos-compatible wallet uses a separate secp256k1 account derived at
-`m/44'/118'/0'/0/0`. It is intentionally distinct from the older Ed25519
-local-prototype address. SOP Chain addresses use the `sop` Bech32 prefix.
-The native denomination is `usop`; display precision is **8 decimal places**:
+## Key and address format
 
-- 1 SOP = 100,000,000 usop
-- 0.00000001 SOP = 1 usop
+- BIP-39 English mnemonic (12 words).
+- BIP-44 path `m/44'/118'/0'/0/0`.
+- secp256k1 public/private key.
+- Account address: `RIPEMD160(SHA256(compressed_pubkey))`, Bech32 prefix `sop`.
+- Native coin `usop`, display `SOP`, 8 decimal places.
 
-Amounts are converted with integer arithmetic only. Never use floating-point
-values for token amounts.
+The mnemonic is encrypted locally with AES-GCM. The AES key is derived from the user's password with PBKDF2-HMAC-SHA256 (310,000 iterations). The plaintext mnemonic and private key remain in browser memory only while unlocked. The app auto-locks after five minutes without input.
 
-## Signing and send flow
+## Transaction flow
 
-Transactions use Cosmos SDK `SIGN_MODE_DIRECT` and include the chain ID in
-the signed SignDoc. The client checks the node's chain ID and recipient prefix
-before simulation and signing. A missing account is reported explicitly;
-it must be funded on the test network before a transfer can be simulated.
+1. Verify node chain ID is exactly `sop-testnet-1`.
+2. Verify recipient is a valid `sop` Bech32 address.
+3. Read account number and sequence from Cosmos auth REST.
+4. Simulate a bank `MsgSend` transaction.
+5. Calculate gas and fee using integer arithmetic.
+6. Display amount, fee and gas before signing/broadcast.
+7. Sign the Cosmos `SignDoc` locally with `SIGN_MODE_DIRECT`.
+8. Broadcast, wait for inclusion and refresh balance.
 
-## Rehearsal failure diagnosis
+The client refuses to send if the account is not registered/funded, the node chain ID differs, or the recipient prefix is invalid.
 
-The prior four-validator run was a local Gaia compatibility rehearsal, not a
-SOP Chain testnet. Its validators ran on one host, used `cosmos` addresses
-and `stake`, and therefore do not demonstrate SOP network decentralization.
+## RPC configuration
 
-The reported funding command used an inline assignment like
-`H=/path gaiad ... --home $H`. Shell expansion happens before that temporary
-assignment is applied to the command, so `$H` expands to the old (often empty)
-value. The keyring command can consequently use the wrong home and the newly
-generated wallet remains unfunded. The replacement live test passes
-`--home "$NODE_HOME"` as a normal argument and verifies the funded balance
-through REST before trying simulation.
+`src/config.js` intentionally contains `rpc: ""` until an official SOP testnet endpoint is deployed. Do not point the wallet at Gaia or another network. Configure the official gRPC-gateway REST URL only after the SOP chain binary and genesis have been reviewed and the node is running.
 
-## Run tests
+## Verification status
 
-```bash
-npm install
-npm test
-npm run build:wallet
-```
-
-Optional live compatibility check against a local Gaia rehearsal:
-
-```bash
-NODE_HOME=/path/to/node0/gaiad \
-RPC_URL=http://127.0.0.1:26657 \
-COSMOS_REST=http://127.0.0.1:1317 \
-CHAIN_ID=sop-rehearsal-1 PREFIX=cosmos DENOM=stake \
-npm run test:cosmos-live
-```
-
-This live check is for a valueless local rehearsal only. It must not be used
-against a public network or real funds. A production SOP testnet must use the
-SOP-built chain binary, `sop` prefix, `usop` denomination, and its own chain ID.
+CI unit tests cover address derivation, Bech32 prefix, 8-decimal amount conversion and transaction encoding. These do not prove compatibility with a running SOP node. Live transfer verification remains blocked until the SOP testnet exists and is funded with valueless test tokens.
