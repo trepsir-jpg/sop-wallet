@@ -178,7 +178,7 @@ export class SopChain {
       for (const tx of block.transactions) {
         if (tx.type === "genesis") continue;
         if (tx.type === "admin_mint") {
-          if (!/^sop1[a-f0-9]{40}$/.test(tx.to ?? "") || !/^\\d+$/.test(tx.amount ?? "") || BigInt(tx.amount) <= 0n) {
+          if (!/^sop1[a-f0-9]{40}$/.test(tx.to ?? "") || !/^\d+$/.test(tx.amount ?? "") || BigInt(tx.amount) <= 0n) {
             throw new Error("Invalid mint in stored chain history");
           }
           credit(tx.to, BigInt(tx.amount));
