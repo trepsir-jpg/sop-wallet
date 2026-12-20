@@ -15,7 +15,7 @@ The Ignite CLI archive is pinned by version and SHA-256 in `bootstrap.sh`. The g
 
 ## Generate the chain application
 
-Linux x86_64 with Go and curl:
+Linux x86_64 with **Go 1.24.1** and curl:
 
 ```bash
 bash chain/bootstrap.sh
