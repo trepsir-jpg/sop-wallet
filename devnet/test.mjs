@@ -116,3 +116,23 @@ test("mint rejects invalid amounts and frozen recipients", () => {
   chain.adminFreeze(a.address, true);
   assert.throws(() => chain.adminMint(a.address, 10), /frozen/);
 });
+
+
+test("chain state survives export and restore with balances and admin state", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  chain.adminMint(a.address, 12345);
+  chain.adminSetPaused(true);
+  const restored = SopChain.fromState(JSON.parse(JSON.stringify(chain.exportState())));
+  assert.equal(restored.getBalance(a.address), "12345");
+  assert.equal(restored.totalSupply.toString(), "12345");
+  assert.equal(restored.paused, true);
+  assert.equal(restored.verifyChain(), true);
+});
+
+test("restoring a tampered snapshot fails closed", () => {
+  const chain = new SopChain();
+  const snapshot = JSON.parse(JSON.stringify(chain.exportState()));
+  snapshot.chain[0].transactions[0].message = "tampered";
+  assert.throws(() => SopChain.fromState(snapshot), /integrity/);
+});
