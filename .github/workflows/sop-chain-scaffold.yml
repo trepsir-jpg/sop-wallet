@@ -1,5 +1,4 @@
 name: SOP Chain scaffold validation
-
 on:
   workflow_dispatch:
   push:
@@ -8,20 +7,19 @@ on:
       - "chain/README.md"
       - "chain/verify-genesis.sh"
       - "chain/test-verify-genesis.sh"
+      - "chain/start-local-testnet.sh"
       - ".github/workflows/sop-chain-scaffold.yml"
-
 permissions:
-  contents: read
-
+  contents: write
 jobs:
   scaffold:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25.4"
+          go-version: "1.26.7"
           cache: false
       - name: Test SOP genesis validation
         run: bash chain/test-verify-genesis.sh
@@ -29,17 +27,30 @@ jobs:
         run: bash chain/bootstrap.sh
       - name: Build generated chain
         working-directory: chain/generated
-        run: |
-          ../../.tools/ignite chain build
+        run: ../../.tools/ignite chain build
       - name: Verify generated binary
         working-directory: chain/generated
         run: |
           test -x ./build/sop-chaind
           ./build/sop-chaind version
-      - name: Upload generated chain source
+      - name: Commit generated SOP Chain source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f chain/generated
+          git reset -q chain/generated/build || true
+          if git diff --cached --quiet; then
+            echo "Generated chain source is unchanged."
+            exit 0
+          fi
+          git commit -m "Generate SOP Chain Cosmos SDK application"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Upload generated chain binary
         uses: actions/upload-artifact@v4
         with:
-          name: sop-chain-generated-source
-          path: chain/generated/
+          name: sop-chain-local-build
+          path: chain/generated/build/sop-chaind
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
