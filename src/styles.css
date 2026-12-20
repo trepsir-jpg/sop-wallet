@@ -18,3 +18,10 @@
 .form-error{min-height:12px;color:#ff9b9b;font-size:9px;margin:0}
 .positive{color:#42d99b}
 @media(max-width:600px){.panel-heading{gap:6px}.text-button{font-size:8px}.amount-field{padding:10px}}
+
+/* Version 0.3 — read-only Ethereum address lookup */
+#public-address{text-transform:none;letter-spacing:0;font-family:ui-monospace,monospace;font-size:11px}
+#address-form button:disabled{opacity:.55;cursor:wait}
+.address-total{margin-top:14px;overflow-wrap:anywhere}
+.explorer-link{color:#35e6a1;text-decoration:underline;text-underline-offset:3px}
+#address-result .panel-heading{margin-top:18px}
