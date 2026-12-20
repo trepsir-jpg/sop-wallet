@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { SopChain, addressFromPublicKey, transactionPayload, COIN } from "./chain.mjs";
 
 function wallet() {
@@ -177,5 +177,7 @@ test("restored history re-verifies signed transfers", () => {
   assert.equal(restored.getBalance(a.address), "750");
   assert.equal(restored.getBalance(b.address), "250");
   snapshot.chain[2].transactions[0].signature = "ZmFrZQ==";
+  const { hash, ...blockData } = snapshot.chain[2];
+  snapshot.chain[2].hash = createHash("sha256").update(JSON.stringify(blockData)).digest("hex");
   assert.throws(() => SopChain.fromState(snapshot), /signature/);
 });
