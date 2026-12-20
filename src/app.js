@@ -143,7 +143,10 @@ if (adminPanel) {
   document.querySelector("#admin-mint").addEventListener("click", async () => {
     try {
       const address = document.querySelector("#admin-address").value.trim();
-      const amount = toAtomic(document.querySelector("#admin-amount").value.trim());
+      const raw = document.querySelector("#admin-amount").value.trim();
+      if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,8})?$/.test(raw)) throw new Error("Укажи сумму до 8 знаков после точки");
+      const [whole, fraction = ""] = raw.split(".");
+      const amount = BigInt(whole) * 100000000n + BigInt((fraction + "00000000").slice(0, 8));
       if (amount > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Слишком большая сумма");
       const data = await adminRequest("/admin/mint", { address, amount: Number(amount) });
       adminSay("Тестовые SOP выпущены. Денежной стоимости не имеют.");
