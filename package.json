@@ -7,7 +7,7 @@
   "scripts": {
     "devnet": "node devnet/server.mjs",
     "test": "node --test devnet/test.mjs devnet/wallet.test.mjs devnet/cosmos.test.mjs",
-    "build:wallet": "esbuild src/wallet-core.src.js --bundle --format=esm --minify --outfile=src/wallet-core.js && esbuild src/cosmos-core.src.js --bundle --format=esm --minify --outfile=src/cosmos-core.js",
+    "build:wallet": "esbuild src/cosmos-core.src.js --bundle --format=esm --minify --outfile=src/cosmos-core.js",
     "test:cosmos": "node --test devnet/cosmos.test.mjs",
     "test:cosmos-live": "node devnet/cosmos.live.mjs"
   },
