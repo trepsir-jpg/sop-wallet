@@ -6,8 +6,7 @@ import { SopChain, addressFromPublicKey, transactionPayload, COIN } from "./chai
 function wallet() {
   const pair = generateKeyPairSync("ed25519");
   const publicKey = pair.publicKey.export({ format: "der", type: "spki" }).toString("base64");
-  const privateKey = pair.privateKey;
-  return { publicKey, privateKey, address: addressFromPublicKey(publicKey) };
+  return { publicKey, privateKey: pair.privateKey, address: addressFromPublicKey(publicKey) };
 }
 function signedTx(sender, to, amount, nonce) {
   const body = { from: sender.address, to, amount, nonce, publicKey: sender.publicKey };
@@ -21,19 +20,19 @@ test("genesis block has a valid initial hash link", () => {
   assert.equal(chain.getChain()[0].previousHash, "0".repeat(64));
 });
 
-test("test faucet issues test SOP once per address", () => {
+test("admin mint creates test balance and records a block", () => {
   const chain = new SopChain();
   const a = wallet();
-  chain.balances.set(a.address, 1000n * COIN);
-  assert.equal(chain.getBalance(a.address), TEST_FAUCET_AMOUNT.toString());
-  assert.throws(() => chain.faucet(a.address), /already used/);
+  chain.adminMint(a.address, Number(1000n * COIN));
+  assert.equal(chain.getBalance(a.address), (1000n * COIN).toString());
+  assert.equal(chain.getChain().at(-1).transactions[0].type, "admin_mint");
 });
 
 test("signed transfer updates balances and nonce", () => {
   const chain = new SopChain();
   const a = wallet();
   const b = wallet();
-  chain.faucet(a.address);
+  chain.adminMint(a.address, Number(1000n * COIN));
   chain.submitTransaction(signedTx(a, b.address, 125, 0));
   assert.equal(chain.getBalance(a.address), (1000n * COIN - 125n).toString());
   assert.equal(chain.getBalance(b.address), "125");
@@ -44,7 +43,7 @@ test("rejects forged signatures, replay and overspending", () => {
   const chain = new SopChain();
   const a = wallet();
   const b = wallet();
-  chain.faucet(a.address);
+  chain.adminMint(a.address, Number(1000n * COIN));
   const tx = signedTx(a, b.address, 100, 0);
   assert.throws(() => chain.submitTransaction({ ...tx, amount: 101 }), /signature/);
   chain.submitTransaction(tx);
@@ -56,9 +55,20 @@ test("rejects public key that does not own sender address", () => {
   const chain = new SopChain();
   const a = wallet();
   const b = wallet();
-  chain.faucet(a.address);
+  chain.adminMint(a.address, 1000);
   const tx = signedTx(a, b.address, 1, 0);
   assert.throws(() => chain.submitTransaction({ ...tx, publicKey: b.publicKey }), /does not match/);
+});
+
+test("frozen address cannot send or receive", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  const b = wallet();
+  chain.adminMint(a.address, 1000);
+  chain.adminFreeze(b.address, true);
+  assert.throws(() => chain.submitTransaction(signedTx(a, b.address, 1, 0)), /frozen/);
+  chain.adminFreeze(b.address, false);
+  chain.submitTransaction(signedTx(a, b.address, 1, 0));
 });
 
 test("browser WebCrypto Ed25519 signatures are accepted by the node", async () => {
@@ -69,7 +79,7 @@ test("browser WebCrypto Ed25519 signatures are accepted by the node", async () =
   const address = addressFromPublicKey(publicKey);
   const recipient = wallet();
   const chain = new SopChain();
-  chain.faucet(address);
+  chain.adminMint(address, 1000);
   const body = { from: address, to: recipient.address, amount: 25, nonce: 0, publicKey };
   const signature = Buffer.from(await webcrypto.subtle.sign("Ed25519", pair.privateKey, Buffer.from(transactionPayload(body)))).toString("base64");
   chain.submitTransaction({ ...body, signature });
