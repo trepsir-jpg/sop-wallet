@@ -1,0 +1,12 @@
+{
+  "name": "sop-chain-devnet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Experimental local-only SOP blockchain prototype",
+  "type": "module",
+  "scripts": {
+    "devnet": "node devnet/server.mjs",
+    "test": "node --test devnet/test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
