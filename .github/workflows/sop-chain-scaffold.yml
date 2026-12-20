@@ -26,7 +26,7 @@ jobs:
       - name: Build generated chain
         working-directory: chain/generated
         run: |
-          ../.tools/ignite chain build
+          ../../.tools/ignite chain build
       - name: Verify generated binary
         working-directory: chain/generated
         run: |
