@@ -5,12 +5,14 @@ on:
       - "devnet/**"
       - "src/**"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/devnet-tests.yml"
   pull_request:
     paths:
       - "devnet/**"
       - "src/**"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/devnet-tests.yml"
 jobs:
   test:
