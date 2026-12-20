@@ -47,3 +47,12 @@
 footer{font-size:11px}
 @media(max-width:850px){.wallet-section{grid-template-columns:1fr;gap:30px}}
 @media(max-width:620px){.hero-text,.section-head>p,.eco-card p,.security-layout p,.wallet-intro p{font-size:14px}.wallet-app .window-top{padding-inline:17px}.wallet-app .wallet-body{padding:20px}.wallet-app .wallet-number{font-size:46px}.wallet-tools input,.wallet-tools button{font-size:14px}.wallet-placeholder small{line-height:1.5}}
+
+.admin-area{margin-top:24px;border-top:1px solid #ffffff14;padding-top:20px}
+.admin-area button{border:1px solid #34513e;border-radius:9px;padding:13px 16px;background:#17251b;color:#dcebe1;font-size:13px;cursor:pointer;margin:5px 5px 5px 0}
+.admin-area .admin-toggle{background:transparent;color:#9bad9f}
+.admin-area h3{font:700 22px var(--display)}
+.admin-area p,.admin-area label{font-size:13px;color:#a6b5aa}
+.admin-area label{display:block;margin:14px 0 7px}
+.admin-area input{display:block;width:100%;padding:14px;border:1px solid #34513e;border-radius:9px;background:#09110c;color:white;font-size:14px}
+.admin-area pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#080e0a;border:1px solid #ffffff18;padding:14px;border-radius:10px;font-size:12px}
