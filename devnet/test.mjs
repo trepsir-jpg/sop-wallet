@@ -136,3 +136,31 @@ test("restoring a tampered snapshot fails closed", () => {
   snapshot.chain[0].transactions[0].message = "tampered";
   assert.throws(() => SopChain.fromState(snapshot), /integrity/);
 });
+
+
+test("restore rejects balances changed independently of the block history", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  chain.adminMint(a.address, 500);
+  const snapshot = JSON.parse(JSON.stringify(chain.exportState()));
+  snapshot.balances[0][1] = "999999";
+  assert.throws(() => SopChain.fromState(snapshot), /does not match/);
+});
+
+test("restore rejects tampered supply, nonce, frozen set and pause state", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  chain.adminMint(a.address, 500);
+  chain.adminFreeze(a.address, true);
+  chain.adminSetPaused(true);
+  for (const mutate of [
+    state => { state.totalSupply = "501"; },
+    state => { state.nonces.push([a.address, 7]); },
+    state => { state.frozen = []; },
+    state => { state.paused = false; },
+  ]) {
+    const snapshot = JSON.parse(JSON.stringify(chain.exportState()));
+    mutate(snapshot);
+    assert.throws(() => SopChain.fromState(snapshot), /does not match/);
+  }
+});
