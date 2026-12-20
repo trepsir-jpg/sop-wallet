@@ -1,26 +1,23 @@
-# SOP Wallet — Product brief
+# SOP Wallet — product direction
 
-## Видение
-SOP Wallet — простой интерфейс для просмотра цифровых активов. Это отдельный проект SOP, не связанный с OrexVPN.
+## Product
+SOP Wallet is being built as a non-custodial wallet interface. The user connects an existing Ethereum-compatible wallet; SOP reads the public account address, selected network, and native ETH balance through the wallet's EIP-1193 provider.
 
-## Текущая версия 0.4
-Включено: адаптивная посадочная страница, обзор условного портфеля, карточки ETH/BTC/USDC, история вымышленных операций, переключение вкладок, редактирование количеств активов и сохранение демонстрационных данных в локальном хранилище браузера, просмотр публичного ETH-адреса через Blockscout (баланс ETH и доступные ERC-20 токены), поиск транзакции по хешу и просмотр её статуса, суммы, адресов и комиссии.
+## Current implementation
+- Connect a compatible injected wallet such as MetaMask.
+- Read connected account and chain ID.
+- Read the live native ETH balance from the selected network's RPC.
+- React to account and network changes.
+- Look up public Ethereum addresses, ERC-20 balances, and transaction hashes through Blockscout.
 
-Курсы в демо фиксированные и вымышленные. Изменение портфеля не связано с реальными кошельками, блокчейном или рыночной стоимостью.
+## Not implemented yet
+- Creating or importing wallet keys.
+- Sending or signing transactions.
+- Token transfers and swaps.
+- Multi-chain asset aggregation and price valuation.
 
-## Не включено
-Подключение или создание кошелька, импорт seed-фразы, генерация и хранение ключей, подключение кошелька, реальные рыночные курсы, подпись транзакций, покупка, продажа или обмен активов.
-
-## Принципы
-1. Self-custody как возможное направление: ключи остаются под контролем пользователя.
-2. Никогда не запрашивать seed-фразы и приватные ключи.
-3. Не обещать доходность или рост стоимости активов.
-4. Всегда отделять реальные данные от демонстрационных.
-5. Собирать минимум персональных данных.
-
-## Следующий этап
-Проверить спрос, улучшить UX, а затем отдельно спроектировать безопасное чтение публичных блокчейн-данных без доступа к секретам.
-
-
-## Примечание о просмотре адреса
-Пользователь вручную вводит только публичный адрес Ethereum. Запросы чтения отправляются на Blockscout. SOP не сохраняет адрес, не запрашивает секреты и не выполняет транзакции. Данные API могут быть неполными или временно недоступными.
+## Product principles
+- Self-custody: SOP must never ask for or receive seed phrases or private keys.
+- Clear transaction review: before any future signature, show chain, recipient, asset, amount, and estimated network fee.
+- No fake balances or fabricated transaction history.
+- Start with one network and add functionality only after testing.
