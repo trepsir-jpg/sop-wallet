@@ -1,26 +1,24 @@
-# SOP Wallet
+# SOP — Own currency. Own network.
 
-SOP Wallet — некастодиальный интерфейс для подключения собственного Ethereum-кошелька.
+SOP is an early-stage project for a native digital currency and an independent blockchain network.
 
-## Текущие функции
-- Подключение MetaMask и совместимых кошельков через стандарт EIP-1193.
-- Чтение реального ETH-баланса выбранного аккаунта из подключённой сети через RPC кошелька.
-- Отслеживание смены аккаунта и сети.
-- Просмотр публичных Ethereum-адресов и ERC-20 балансов через Blockscout.
-- Поиск публичных Ethereum-транзакций по хешу.
+## Product vision
+- **SOP Coin** — the native asset of SOP Chain.
+- **SOP Chain** — an independent blockchain with its own transaction and validation rules.
+- **SOP Wallet** — a self-custody wallet for SOP addresses, keys and transfers.
+- **SOP Explorer** — a public interface for inspecting blocks and transactions.
+- **SOP Accounts** — an account experience whose SOP balances must always correspond to real on-chain SOP. An internal database must never create a second, unbacked balance.
 
-## Важные ограничения
-Это ранняя версия интерфейса. SOP не генерирует и не хранит приватные ключи, не принимает seed-фразы и пока не подписывает и не отправляет транзакции. Для подключения требуется совместимый Web3-кошелёк. Смена сети выполняется пользователем в своём кошельке. Не подключай кошелёк к незнакомым сайтам и проверяй адрес сайта перед подтверждением запросов.
+## Current status
+The website is currently a product preview. No SOP blockchain, token, testnet, wallet key generation, balances or transfers are live. The interface intentionally does not display fabricated balances or claim that a network is running.
 
-## Запуск
-Открой сайт через HTTPS или локальный сервер:
-```bash
-python -m http.server 8000
-```
+## Development principles
+1. Build and test a local development network before any public deployment.
+2. Use established cryptographic libraries; do not invent cryptographic primitives.
+3. Keep private keys and recovery material under the user's control. Never request seed phrases or private keys.
+4. Ensure account balances reconcile with on-chain state; prevent double spending and replay.
+5. Test transaction validation, signatures, nonces, address parsing, state recovery and node synchronization.
+6. Do not handle real funds until threat modelling, extensive testing, independent security review and applicable legal review are complete.
 
-## Следующие этапы
-1. Надёжная архитектура управления аккаунтами и поддержка сетей.
-2. Получение истории операций для подключённого адреса.
-3. Подготовка транзакций и предварительный показ комиссии.
-4. Подписание только через внешний кошелёк с явным подтверждением пользователя.
-5. Тестирование, проверка зависимостей и независимый аудит до запуска с реальными средствами.
+## Website
+Static site intended for GitHub Pages. Open index.html locally or deploy the repository with GitHub Pages.
