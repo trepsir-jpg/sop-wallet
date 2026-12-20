@@ -42,3 +42,12 @@ Amounts are integer atomic SOP (1 SOP = 100,000,000 atomic units).
 
 ## Limitations
 One process and one in-memory chain; restart resets all state. No peer-to-peer networking, distributed consensus, persistent storage, independent state replay, or production fees. Not audited; never use for real funds.
+
+
+## Persistent local state
+The local development server stores its experimental state in
+`data/sop-chain-state.json` and writes updates through a temporary file followed
+by an atomic rename. On startup it verifies the saved block hashes and refuses
+to load a tampered/corrupt snapshot. Back up this file if you need to preserve
+test data. This is local single-node persistence, not decentralized consensus,
+and it is not suitable for real funds.
