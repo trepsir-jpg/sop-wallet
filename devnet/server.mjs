@@ -35,10 +35,6 @@ const server = createServer(async (req, res) => {
       const address = decodeURIComponent(url.pathname.slice("/balance/".length));
       return send(res, 200, { address, balanceAtomic: chain.getBalance(address), nonce: chain.getNonce(address) });
     }
-    if (req.method === "POST" && url.pathname === "/faucet") {
-      const { address } = await readBody(req);
-      return send(res, 201, chain.faucet(address));
-    }
     if (req.method === "POST" && url.pathname === "/transactions") {
       const tx = await readBody(req);
       return send(res, 201, chain.submitTransaction(tx));
