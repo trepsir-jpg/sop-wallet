@@ -1,7 +1,26 @@
 import { createServer } from "node:http";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { SopChain } from "./chain.mjs";
 
-const chain = new SopChain();
+const statePath = join(process.cwd(), "data", "sop-chain-state.json");
+async function loadChain() {
+  try {
+    return SopChain.fromState(JSON.parse(await readFile(statePath, "utf8")));
+  } catch (error) {
+    if (error.code === "ENOENT") return new SopChain();
+    throw error;
+  }
+}
+let chain = await loadChain();
+async function persistChain() {
+  const { mkdir } = await import("node:fs/promises");
+  const directory = join(process.cwd(), "data");
+  await mkdir(directory, { recursive: true });
+  const temporary = statePath + ".tmp";
+  await writeFile(temporary, JSON.stringify(chain.exportState()), { mode: 0o600 });
+  await rename(temporary, statePath);
+}
 const host = "127.0.0.1";
 const port = Number(process.env.PORT ?? 8787);
 const adminToken = process.env.SOP_ADMIN_TOKEN ?? "";
@@ -33,9 +52,9 @@ const server = createServer(async (req, res) => {
     const adminRoute = url.pathname.startsWith("/admin/");
     if (adminRoute && (!adminToken || req.headers["x-sop-admin-token"] !== adminToken)) return send(res, 401, { error: "Admin authentication failed" });
     if (req.method === "GET" && url.pathname === "/admin/state") return send(res, 200, chain.adminState());
-    if (req.method === "POST" && url.pathname === "/admin/mint") { const body = await readBody(req); return send(res, 201, chain.adminMint(body.address, body.amount)); }
-    if (req.method === "POST" && url.pathname === "/admin/freeze") { const body = await readBody(req); return send(res, 201, chain.adminFreeze(body.address, body.frozen === true)); }
-    if (req.method === "POST" && url.pathname === "/admin/settings") { const body = await readBody(req); return send(res, 201, chain.adminSetPaused(body.paused)); }
+    if (req.method === "POST" && url.pathname === "/admin/mint") { const body = await readBody(req); const result = chain.adminMint(body.address, body.amount); await persistChain(); return send(res, 201, result); }
+    if (req.method === "POST" && url.pathname === "/admin/freeze") { const body = await readBody(req); const result = chain.adminFreeze(body.address, body.frozen === true); await persistChain(); return send(res, 201, result); }
+    if (req.method === "POST" && url.pathname === "/admin/settings") { const body = await readBody(req); const result = chain.adminSetPaused(body.paused); await persistChain(); return send(res, 201, result); }
     if (req.method === "GET" && url.pathname === "/health") return send(res, 200, chain.getInfo());
     if (req.method === "GET" && url.pathname === "/chain") return send(res, 200, chain.getChain());
     if (req.method === "GET" && url.pathname.startsWith("/balance/")) {
@@ -44,7 +63,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/transactions") {
       const tx = await readBody(req);
-      return send(res, 201, chain.submitTransaction(tx));
+      const result = chain.submitTransaction(tx); await persistChain(); return send(res, 201, result);
     }
     return send(res, 404, { error: "Not found" });
   } catch (error) {
