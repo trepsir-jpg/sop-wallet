@@ -35,6 +35,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/admin/state") return send(res, 200, chain.adminState());
     if (req.method === "POST" && url.pathname === "/admin/mint") { const body = await readBody(req); return send(res, 201, chain.adminMint(body.address, body.amount)); }
     if (req.method === "POST" && url.pathname === "/admin/freeze") { const body = await readBody(req); return send(res, 201, chain.adminFreeze(body.address, body.frozen === true)); }
+    if (req.method === "POST" && url.pathname === "/admin/settings") { const body = await readBody(req); return send(res, 201, chain.adminSetPaused(body.paused)); }
     if (req.method === "GET" && url.pathname === "/health") return send(res, 200, chain.getInfo());
     if (req.method === "GET" && url.pathname === "/chain") return send(res, 200, chain.getChain());
     if (req.method === "GET" && url.pathname.startsWith("/balance/")) {
