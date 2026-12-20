@@ -160,6 +160,63 @@ export class SopChain {
     restored.totalSupply = BigInt(state.totalSupply);
     restored.paused = state.paused;
     if (!restored.verifyChain()) throw new Error("Stored SOP chain failed integrity verification");
+
+    // Rebuild every consensus-relevant value from the immutable block history.
+    const expectedBalances = new Map();
+    const expectedNonces = new Map();
+    const expectedFrozen = new Set();
+    let expectedSupply = 0n;
+    let expectedPaused = false;
+    const credit = (address, amount) => expectedBalances.set(address, (expectedBalances.get(address) ?? 0n) + amount);
+    const debit = (address, amount) => {
+      const current = expectedBalances.get(address) ?? 0n;
+      if (current < amount) throw new Error("Stored chain history contains an overspend");
+      expectedBalances.set(address, current - amount);
+    };
+
+    for (const block of restored.chain) {
+      for (const tx of block.transactions) {
+        if (tx.type === "genesis") continue;
+        if (tx.type === "admin_mint") {
+          if (!/^sop1[a-f0-9]{40}$/.test(tx.to ?? "") || !/^\\d+$/.test(tx.amount ?? "") || BigInt(tx.amount) <= 0n) {
+            throw new Error("Invalid mint in stored chain history");
+          }
+          credit(tx.to, BigInt(tx.amount));
+          expectedSupply += BigInt(tx.amount);
+        } else if (tx.type === "transfer") {
+          if (!/^sop1[a-f0-9]{40}$/.test(tx.from ?? "") || !/^sop1[a-f0-9]{40}$/.test(tx.to ?? "") ||
+              !Number.isSafeInteger(tx.amount) || tx.amount <= 0 ||
+              !Number.isSafeInteger(tx.nonce) || tx.nonce !== (expectedNonces.get(tx.from) ?? 0)) {
+            throw new Error("Invalid transfer in stored chain history");
+          }
+          const amount = BigInt(tx.amount);
+          debit(tx.from, amount);
+          credit(tx.to, amount);
+          expectedNonces.set(tx.from, tx.nonce + 1);
+        } else if (tx.type === "admin_freeze" || tx.type === "admin_unfreeze") {
+          if (!/^sop1[a-f0-9]{40}$/.test(tx.address ?? "")) throw new Error("Invalid freeze event in stored chain history");
+          if (tx.type === "admin_freeze") expectedFrozen.add(tx.address);
+          else expectedFrozen.delete(tx.address);
+        } else if (tx.type === "admin_settings") {
+          if (typeof tx.paused !== "boolean") throw new Error("Invalid settings event in stored chain history");
+          expectedPaused = tx.paused;
+        } else {
+          throw new Error("Unknown transaction type in stored chain history");
+        }
+      }
+    }
+
+    const sameMap = (a, b) => {
+      const left = [...a].sort(([x], [y]) => x.localeCompare(y));
+      const right = [...b].sort(([x], [y]) => x.localeCompare(y));
+      return JSON.stringify(left.map(([k,v]) => [k, String(v)])) === JSON.stringify(right.map(([k,v]) => [k, String(v)]));
+    };
+    if (!sameMap(restored.balances, expectedBalances) ||
+        !sameMap(restored.nonces, expectedNonces) ||
+        [...restored.frozen].sort().join("|") !== [...expectedFrozen].sort().join("|") ||
+        restored.totalSupply !== expectedSupply || restored.paused !== expectedPaused) {
+      throw new Error("Stored SOP state does not match verified chain history");
+    }
     for (const [address, amount] of restored.balances) {
       if (!/^sop1[a-f0-9]{40}$/.test(address) || amount < 0n) throw new Error("Invalid stored balance");
     }
