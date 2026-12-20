@@ -1,0 +1,41 @@
+name: SOP Chain scaffold validation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "chain/bootstrap.sh"
+      - "chain/README.md"
+      - ".github/workflows/sop-chain-scaffold.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: false
+      - name: Generate Cosmos SDK chain application
+        run: bash chain/bootstrap.sh
+      - name: Build generated chain
+        working-directory: chain/generated
+        run: |
+          ../.tools/ignite chain build
+      - name: Verify generated binary
+        working-directory: chain/generated
+        run: |
+          test -x ./build/sop-chaind
+          ./build/sop-chaind version
+      - name: Upload generated chain source
+        uses: actions/upload-artifact@v4
+        with:
+          name: sop-chain-generated-source
+          path: chain/generated/
+          if-no-files-found: error
+          retention-days: 14
