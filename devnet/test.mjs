@@ -164,3 +164,18 @@ test("restore rejects tampered supply, nonce, frozen set and pause state", () =>
     assert.throws(() => SopChain.fromState(snapshot), /does not match/);
   }
 });
+
+
+test("restored history re-verifies signed transfers", () => {
+  const chain = new SopChain();
+  const a = wallet();
+  const b = wallet();
+  chain.adminMint(a.address, 1000);
+  chain.submitTransaction(signedTx(a, b.address, 250, 0));
+  const snapshot = JSON.parse(JSON.stringify(chain.exportState()));
+  const restored = SopChain.fromState(snapshot);
+  assert.equal(restored.getBalance(a.address), "750");
+  assert.equal(restored.getBalance(b.address), "250");
+  snapshot.chain[2].transactions[0].signature = "ZmFrZQ==";
+  assert.throws(() => SopChain.fromState(snapshot), /signature/);
+});
