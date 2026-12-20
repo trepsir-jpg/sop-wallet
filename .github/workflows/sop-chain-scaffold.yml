@@ -6,6 +6,8 @@ on:
     paths:
       - "chain/bootstrap.sh"
       - "chain/README.md"
+      - "chain/verify-genesis.sh"
+      - "chain/test-verify-genesis.sh"
       - ".github/workflows/sop-chain-scaffold.yml"
 
 permissions:
@@ -21,6 +23,8 @@ jobs:
         with:
           go-version: "1.24.1"
           cache: false
+      - name: Test SOP genesis validation
+        run: bash chain/test-verify-genesis.sh
       - name: Generate Cosmos SDK chain application
         run: bash chain/bootstrap.sh
       - name: Build generated chain
