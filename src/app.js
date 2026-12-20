@@ -22,7 +22,6 @@ if (walletPanel) {
   const addressBox = document.querySelector("#wallet-address");
   const balanceBox = document.querySelector("#wallet-balance");
   const createButton = document.querySelector("#create-wallet");
-  const faucetButton = document.querySelector("#claim-sop");
   const sendButton = document.querySelector("#send-sop");
   const recipientInput = document.querySelector("#recipient-address");
   const amountInput = document.querySelector("#send-amount");
@@ -82,7 +81,6 @@ if (walletPanel) {
       addressBox.textContent = address;
       addressBox.hidden = false;
       createButton.hidden = true;
-      faucetButton.disabled = false;
       say("Кошелёк создан в памяти этой вкладки. Сохрани ключ отдельно: после обновления страницы доступ будет потерян.", "warning");
       // Deliberately discard the export; no private key is sent to the server or persisted.
       new Uint8Array(privateDer).fill(0);
@@ -91,20 +89,6 @@ if (walletPanel) {
       say(error.message, "error");
     } finally {
       createButton.disabled = false;
-    }
-  });
-
-  faucetButton.addEventListener("click", async () => {
-    if (!wallet) return;
-    faucetButton.disabled = true;
-    try {
-      await request("/faucet", { method: "POST", body: JSON.stringify({ address: wallet.address }) });
-      await refreshBalance();
-      say("Получено 1 000 тестовых SOP. Они не имеют денежной стоимости.", "success");
-    } catch (error) {
-      say(error.message, "error");
-    } finally {
-      faucetButton.disabled = false;
     }
   });
 
