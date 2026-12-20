@@ -15,6 +15,7 @@ export class SopChain {
     this.nonces = new Map();
     this.frozen = new Set();
     this.totalSupply = 0n;
+    this.paused = false;
     this.createBlock([{ type: "genesis", message: "SOP Chain local development network" }]);
   }
 
@@ -40,6 +41,7 @@ export class SopChain {
   }
 
   submitTransaction(tx) {
+    if (this.paused) throw new Error("SOP Chain transfers are paused by admin");
     const { from, to, amount, nonce, publicKey, signature } = tx ?? {};
     if (!/^sop1[a-f0-9]{40}$/.test(from ?? "") || !/^sop1[a-f0-9]{40}$/.test(to ?? "")) {
       throw new Error("Invalid SOP address");
@@ -89,8 +91,15 @@ export class SopChain {
     return { transaction: tx, block };
   }
 
+  adminSetPaused(paused) {
+    this.paused = Boolean(paused);
+    const tx = { type: "admin_settings", paused: this.paused };
+    const block = this.createBlock([tx]);
+    return { paused: this.paused, block };
+  }
+
   adminState() {
-    return { totalSupply: this.totalSupply.toString(), frozenAddresses: [...this.frozen], transactions: this.chain.flatMap(block => block.transactions.map(tx => ({ block: block.index, timestamp: block.timestamp, ...tx }))) };
+    return { paused: this.paused, totalSupply: this.totalSupply.toString(), frozenAddresses: [...this.frozen], transactions: this.chain.flatMap(block => block.transactions.map(tx => ({ block: block.index, timestamp: block.timestamp, ...tx }))) };
   }
 
   getInfo() {
