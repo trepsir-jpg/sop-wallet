@@ -115,3 +115,48 @@ if (walletPanel) {
     }
   });
 }
+
+
+// Local development admin console. Token is held in memory only.
+const adminPanel = document.querySelector("#admin-panel");
+if (adminPanel) {
+  let token = "";
+  const adminStatus = document.querySelector("#admin-status");
+  const controls = document.querySelector("#admin-controls");
+  const adminSay = (message) => { adminStatus.textContent = message; };
+  const adminRequest = async (path, body) => {
+    const response = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-sop-admin-token": token }, body: body ? JSON.stringify(body) : undefined });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Admin request failed");
+    return data;
+  };
+  document.querySelector("#admin-toggle").addEventListener("click", () => { adminPanel.hidden = !adminPanel.hidden; });
+  document.querySelector("#admin-login").addEventListener("click", async () => {
+    token = document.querySelector("#admin-token").value;
+    try {
+      const state = await adminRequest("/admin/state");
+      controls.hidden = false;
+      adminSay("Вход выполнен. Админка доступна только в этой вкладке.");
+      document.querySelector("#admin-data").textContent = JSON.stringify(state, null, 2);
+    } catch (error) { token = ""; controls.hidden = true; adminSay(error.message); }
+  });
+  document.querySelector("#admin-mint").addEventListener("click", async () => {
+    try {
+      const address = document.querySelector("#admin-address").value.trim();
+      const amount = toAtomic(document.querySelector("#admin-amount").value.trim());
+      if (amount > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Слишком большая сумма");
+      const data = await adminRequest("/admin/mint", { address, amount: Number(amount) });
+      adminSay("Тестовые SOP выпущены. Денежной стоимости не имеют.");
+      document.querySelector("#admin-data").textContent = JSON.stringify(data, null, 2);
+    } catch (error) { adminSay(error.message); }
+  });
+  for (const [id, frozen] of [["admin-freeze", true], ["admin-unfreeze", false]]) {
+    document.querySelector("#" + id).addEventListener("click", async () => {
+      try {
+        const data = await adminRequest("/admin/freeze", { address: document.querySelector("#admin-address").value.trim(), frozen });
+        adminSay(frozen ? "Адрес заморожен." : "Адрес разморожен.");
+        document.querySelector("#admin-data").textContent = JSON.stringify(data, null, 2);
+      } catch (error) { adminSay(error.message); }
+    });
+  }
+}
