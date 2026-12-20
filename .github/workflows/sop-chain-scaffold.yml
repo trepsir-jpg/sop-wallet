@@ -3,10 +3,14 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "chain/**"
+      - "chain/bootstrap.sh"
+      - "chain/README.md"
+      - "chain/verify-genesis.sh"
+      - "chain/test-verify-genesis.sh"
+      - "chain/start-local-testnet.sh"
       - ".github/workflows/sop-chain-scaffold.yml"
 permissions:
-  contents: read
+  contents: write
 jobs:
   scaffold:
     runs-on: ubuntu-latest
@@ -29,10 +33,23 @@ jobs:
         run: |
           test -x ./build/sop-chaind
           ./build/sop-chaind version
-      - name: Upload generated chain source
+      - name: Commit generated SOP Chain source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f chain/generated
+          if git diff --cached --quiet; then
+            echo "Generated chain source is unchanged."
+            exit 0
+          fi
+          git commit -m "Generate SOP Chain Cosmos SDK application"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Upload generated chain binary
         uses: actions/upload-artifact@v4
         with:
-          name: sop-chain-generated-source
-          path: chain/generated/
+          name: sop-chain-local-build
+          path: chain/generated/build/sop-chaind
           if-no-files-found: error
           retention-days: 30
