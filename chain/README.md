@@ -11,11 +11,11 @@ This directory contains the reproducible generator for the production-chain code
 - Coin type: 118.
 - Minimal standard Cosmos SDK module set, including the standard account, bank, staking and governance infrastructure provided by the scaffold.
 
-The Ignite CLI archive is pinned by version and SHA-256 in `bootstrap.sh`. The generated source is intentionally kept separate from the website and old prototype.
+Ignite CLI v29.10.1 is built from its tagged Go source in `bootstrap.sh`; the script checks the reported CLI version before scaffolding. The generated source is intentionally kept separate from the website and old prototype.
 
 ## Generate the chain application
 
-Linux x86_64 with **Go 1.24.1** and curl:
+Linux x86_64 with **Go 1.25.4** and curl:
 
 ```bash
 bash chain/bootstrap.sh
