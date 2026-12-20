@@ -33,7 +33,8 @@ The browser wallet creates an Ed25519 key in memory. Refreshing or closing the t
 
 ## API
 - GET /health
-- GET /chain
+- GET /chain (used by the local read-only block explorer)
+- The website's Explorer section displays the latest 12 local blocks and chain integrity status
 - GET /balance/:address
 - POST /transactions
 - Admin (header x-sop-admin-token): GET /admin/state, POST /admin/mint, POST /admin/freeze, POST /admin/settings
@@ -41,7 +42,7 @@ The browser wallet creates an Ed25519 key in memory. Refreshing or closing the t
 Amounts are integer atomic SOP (1 SOP = 100,000,000 atomic units).
 
 ## Limitations
-One process and one in-memory chain; restart resets all state. No peer-to-peer networking, distributed consensus, persistent storage, independent state replay, or production fees. Not audited; never use for real funds.
+One process and one local node; there is no peer-to-peer networking or distributed consensus. Local state is persisted to a JSON snapshot and rebuilt from verified block history on startup. No production fee market, validator set, or independent network-wide consensus exists. Not audited; never use for real funds.
 
 
 ## Persistent local state
