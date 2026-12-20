@@ -179,3 +179,78 @@ if (adminPanel) {
     });
   }
 }
+
+
+// Read-only explorer for the local experimental chain.
+const explorerList = document.querySelector("#explorer-list");
+if (explorerList) {
+  const explorerStatus = document.querySelector("#explorer-status");
+  const refreshExplorer = document.querySelector("#explorer-refresh");
+  const explorerText = (id, value) => {
+    const node = document.querySelector(id);
+    if (node) node.textContent = value;
+  };
+  async function loadExplorer() {
+    refreshExplorer.disabled = true;
+    explorerStatus.textContent = "Загружаю данные SOP Chain…";
+    try {
+      const [infoResponse, chainResponse] = await Promise.all([
+        fetch(API + "/health", { cache: "no-store" }),
+        fetch(API + "/chain", { cache: "no-store" })
+      ]);
+      if (!infoResponse.ok || !chainResponse.ok) throw new Error("Не удалось получить данные сети.");
+      const info = await infoResponse.json();
+      const blocks = await chainResponse.json();
+      explorerText("#explorer-network", info.network);
+      explorerText("#explorer-height", String(info.height));
+      explorerText("#explorer-blocks", String(info.blocks));
+      explorerText("#explorer-valid", info.chainValid ? "Цепочка цела" : "Ошибка проверки");
+      const fragment = document.createDocumentFragment();
+      [...blocks].reverse().slice(0, 12).forEach(block => {
+        const card = document.createElement("article");
+        card.className = "explorer-block";
+        const head = document.createElement("div");
+        head.className = "explorer-block-head";
+        const number = document.createElement("b");
+        number.textContent = "Блок #" + block.index;
+        const time = document.createElement("time");
+        time.textContent = new Date(block.timestamp).toLocaleString("ru-RU");
+        head.append(number, time);
+        const hash = document.createElement("code");
+        hash.textContent = block.hash;
+        const count = document.createElement("span");
+        count.textContent = block.transactions.length + " операций";
+        card.append(head, hash, count);
+        block.transactions.forEach(tx => {
+          const line = document.createElement("p");
+          line.className = "explorer-tx";
+          if (tx.type === "transfer") line.textContent = "Перевод · " + tx.amount + " atomic SOP · " + tx.from.slice(0, 12) + "… → " + tx.to.slice(0, 12) + "…";
+          else if (tx.type === "admin_mint") line.textContent = "Выпуск тестовых SOP · " + tx.amount + " atomic SOP";
+          else if (tx.type === "genesis") line.textContent = "Создание генезис-блока";
+          else if (tx.type === "admin_freeze" || tx.type === "admin_unfreeze") line.textContent = (tx.type === "admin_freeze" ? "Заморозка адреса · " : "Разморозка адреса · ") + tx.address;
+          else if (tx.type === "admin_settings") line.textContent = "Настройки сети · переводы " + (tx.paused ? "приостановлены" : "разрешены");
+          else line.textContent = "Операция: " + tx.type;
+          card.append(line);
+        });
+        fragment.append(card);
+      });
+      explorerList.replaceChildren(fragment);
+      explorerStatus.textContent = "Подключено к локальному узлу. Показаны последние 12 блоков.";
+    } catch (error) {
+      explorerStatus.textContent = "Нет соединения с локальной SOP Chain. Запусти npm run devnet.";
+      explorerText("#explorer-network", "Нет соединения");
+      explorerText("#explorer-height", "—");
+      explorerText("#explorer-blocks", "—");
+      explorerText("#explorer-valid", "Не проверено");
+      explorerList.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "explorer-empty";
+      empty.textContent = error.message;
+      explorerList.append(empty);
+    } finally {
+      refreshExplorer.disabled = false;
+    }
+  }
+  refreshExplorer.addEventListener("click", loadExplorer);
+  loadExplorer();
+}
