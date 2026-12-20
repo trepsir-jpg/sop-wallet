@@ -50,3 +50,11 @@
 .wallet-address-card>b{font:600 11px ui-monospace,monospace;overflow-wrap:anywhere;color:#dce9e1}
 .wallet-address-card .demo-actions button{font-size:9px}
 #connect-wallet:disabled{opacity:.6;cursor:wait}
+
+.wallet-hero{transform:rotate(-2deg);min-height:300px;display:flex;flex-direction:column;justify-content:center}
+.hero-lock{font-size:76px;color:#35e6a1;text-align:center;margin:15px 0 5px;text-shadow:0 0 40px #35e6a144}
+.hero-caption{text-align:center;font:700 17px Manrope;color:#e5f0e9}
+.hero-subcaption{text-align:center;color:#83988d;font-size:10px;margin-top:8px}
+.hero-network{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:25px;padding-top:14px;border-top:1px solid #ffffff12;color:#8da297;font-size:9px}
+.hero-network span{width:6px;height:6px;border-radius:50%;background:#35e6a1}
+.wallet-pill{font-size:8px;color:#35e6a1;border:1px solid #2d6048;border-radius:20px;padding:7px;white-space:nowrap}
