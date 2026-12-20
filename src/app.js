@@ -125,9 +125,14 @@ if (adminPanel) {
   const controls = document.querySelector("#admin-controls");
   const adminSay = (message) => { adminStatus.textContent = message; };
   const adminRequest = async (path, body) => {
-    const response = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-sop-admin-token": token }, body: body ? JSON.stringify(body) : undefined });
+    let response;
+    try {
+      response = await fetch(API + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-sop-admin-token": token }, body: body ? JSON.stringify(body) : undefined });
+    } catch {
+      throw new Error("Локальная SOP Chain не запущена. Запусти npm run devnet.");
+    }
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Admin request failed");
+    if (!response.ok) throw new Error(data.error || "Ошибка администрирования");
     return data;
   };
   document.querySelector("#admin-toggle").addEventListener("click", () => { adminPanel.hidden = !adminPanel.hidden; });
@@ -144,7 +149,7 @@ if (adminPanel) {
     try {
       const address = document.querySelector("#admin-address").value.trim();
       const raw = document.querySelector("#admin-amount").value.trim();
-      if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,8})?$/.test(raw)) throw new Error("Укажи сумму до 8 знаков после точки");
+      if (!/^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(raw)) throw new Error("Укажи сумму до 8 знаков после точки");
       const [whole, fraction = ""] = raw.split(".");
       const amount = BigInt(whole) * 100000000n + BigInt((fraction + "00000000").slice(0, 8));
       if (amount > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Слишком большая сумма");
@@ -162,7 +167,6 @@ if (adminPanel) {
       } catch (error) { adminSay(error.message); }
     });
   }
-}
 
   for (const [id, paused] of [["admin-pause", true], ["admin-resume", false]]) {
     document.querySelector("#" + id).addEventListener("click", async () => {
@@ -173,3 +177,4 @@ if (adminPanel) {
       } catch (error) { adminSay(error.message); }
     });
   }
+}
