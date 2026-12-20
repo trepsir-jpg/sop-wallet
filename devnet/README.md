@@ -16,6 +16,16 @@ npm run devnet
 
 The local API binds only to `127.0.0.1:8787`.
 
+## Browser wallet demo
+
+The page includes an experimental browser wallet interface. To try it locally, keep `npm run devnet` running, then in a second terminal run:
+
+```bash
+python -m http.server 5500 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:5500/`. The browser wallet uses WebCrypto Ed25519 and talks only to the local API at `127.0.0.1:8787`. The generated private key currently remains in page memory only; refreshing or closing the tab loses access. Do not use this prototype for real assets, and do not enter an existing wallet's private key or recovery phrase.
+
 ## API
 - `GET /health` — network name and height
 - `GET /chain` — local block list
