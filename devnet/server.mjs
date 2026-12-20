@@ -13,13 +13,17 @@ async function loadChain() {
   }
 }
 let chain = await loadChain();
-async function persistChain() {
-  const { mkdir } = await import("node:fs/promises");
-  const directory = join(process.cwd(), "data");
-  await mkdir(directory, { recursive: true });
-  const temporary = statePath + ".tmp";
-  await writeFile(temporary, JSON.stringify(chain.exportState()), { mode: 0o600 });
-  await rename(temporary, statePath);
+let persistenceQueue = Promise.resolve();
+function persistChain() {
+  persistenceQueue = persistenceQueue.then(async () => {
+    const { mkdir } = await import("node:fs/promises");
+    const directory = join(process.cwd(), "data");
+    await mkdir(directory, { recursive: true });
+    const temporary = statePath + ".tmp";
+    await writeFile(temporary, JSON.stringify(chain.exportState()), { mode: 0o600 });
+    await rename(temporary, statePath);
+  });
+  return persistenceQueue;
 }
 const host = "127.0.0.1";
 const port = Number(process.env.PORT ?? 8787);
